@@ -64,8 +64,10 @@ namespace Lahanku
         // `dotnet run -- --seed-demo`: no window, progress goes to the terminal that started us
         private async Task SeedDemoAsync()
         {
-            // run from a terminal: borrow its console. Output piped (e.g. by a script): just write to the pipe
-            if (!Console.IsOutputRedirected)
+            // keep a file/pipe if we were given one, otherwise borrow the terminal's console.
+            // Console.IsOutputRedirected can't tell: it's also true when a GUI app has no output at all
+            uint outputType = GetFileType(GetStdHandle(StdOutputHandle));
+            if (outputType != FileTypeDisk && outputType != FileTypePipe)
             {
                 AttachConsole(AttachParentProcess);
             }
@@ -85,6 +87,15 @@ namespace Lahanku
         }
 
         private const int AttachParentProcess = -1;
+        private const int StdOutputHandle = -11;
+        private const uint FileTypeDisk = 1;
+        private const uint FileTypePipe = 3;
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetStdHandle(int handle);
+
+        [DllImport("kernel32.dll")]
+        private static extern uint GetFileType(IntPtr handle);
 
         [DllImport("kernel32.dll")]
         private static extern bool AttachConsole(int processId);
